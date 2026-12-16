@@ -210,23 +210,38 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   const mBarrel = M(0x2e57a8);
   for (let k = 0; k < 4; k++) { const b = cyl(0.4, 0.4, 0.9, mBarrel, 10); b.position.set(-8 + k * 0.9, 0.45, -17); props.add(b); }
 
-  // excavator
+  // excavator (crawler, yellow like real plant)
+  const mYel = M(0xf0b400, { roughness: 0.5, metalness: 0.15 });
+  const mGlassE = new THREE.MeshStandardMaterial({ color: 0x8fb4d8, roughness: 0.15, metalness: 0.6, emissive: 0x223344, flatShaded: true });
   const exc = new THREE.Group(); exc.position.set(-14, 0, 8); props.add(exc);
-  [-0.95, 0.95].forEach((z) => { const t = box(3.4, 0.7, 0.8, mDark); t.position.set(0, 0.4, z); exc.add(t); });
-  const upper = new THREE.Group(); upper.position.y = 0.8; exc.add(upper);
-  const body = box(2.4, 0.9, 2, mAcc); body.position.set(-0.2, 0.45, 0); upper.add(body);
-  const cabE = box(1.2, 1.1, 1.2, M(0x23262c, { metalness: 0.4 })); cabE.position.set(0.5, 1.4, -0.3); upper.add(cabE);
-  const cw2 = box(1, 0.8, 1.9, mDark); cw2.position.set(-1.6, 0.5, 0); upper.add(cw2);
-  const boom = new THREE.Group(); boom.position.set(0.9, 0.9, 0); upper.add(boom);
-  const b1 = box(3.4, 0.4, 0.5, mAcc); b1.position.set(1.6, 0.8, 0); b1.rotation.z = 0.5; boom.add(b1);
-  const stick = new THREE.Group(); stick.position.set(3.2, 1.7, 0); boom.add(stick);
-  const b2 = box(2.4, 0.3, 0.4, mAcc); b2.position.set(1.0, -0.4, 0); b2.rotation.z = -0.9; stick.add(b2);
-  const bucket = box(0.9, 0.7, 1.0, mSteel); bucket.position.set(1.9, -1.5, 0); stick.add(bucket);
+  [-1.05, 1.05].forEach((z) => {
+    const tb = box(3.4, 0.62, 0.72, mDark); tb.position.set(0, 0.4, z); exc.add(tb);
+    [-1.7, 1.7].forEach((x) => { const e = cyl(0.36, 0.36, 0.72, mDark, 12); e.rotation.x = Math.PI / 2; e.position.set(x, 0.4, z); exc.add(e); });
+    for (let k = -2; k <= 2; k++) { const r = cyl(0.2, 0.2, 0.78, mSteel, 8); r.rotation.x = Math.PI / 2; r.position.set(k * 0.62, 0.22, z); exc.add(r); }
+  });
+  const under = box(2.4, 0.4, 1.6, mYel); under.position.set(0, 0.72, 0); exc.add(under);
+  const upper = new THREE.Group(); upper.position.y = 0.95; exc.add(upper);
+  const turn = cyl(0.9, 0.9, 0.12, mDark, 14); turn.position.y = 0; upper.add(turn);
+  const body = box(2.6, 0.85, 2.0, mYel); body.position.set(-0.3, 0.5, 0); upper.add(body);
+  const eng = box(1.3, 0.35, 1.8, mYel); eng.position.set(-0.9, 1.1, 0); upper.add(eng);
+  const cabE = box(1.15, 1.35, 1.0, mYel); cabE.position.set(0.55, 1.25, -0.5); upper.add(cabE);
+  const cglass = box(0.06, 0.85, 0.8, mGlassE, false); cglass.position.set(1.14, 1.4, -0.5); upper.add(cglass);
+  const cside = box(0.8, 0.85, 0.06, mGlassE, false); cside.position.set(0.55, 1.4, -1.01); upper.add(cside);
+  const croof = box(1.25, 0.1, 1.1, mDark); croof.position.set(0.55, 1.97, -0.5); upper.add(croof);
+  const cw2 = box(0.9, 0.95, 2.0, mDark); cw2.position.set(-2.0, 0.55, 0); upper.add(cw2);
+  const exh = cyl(0.07, 0.07, 0.7, mDark, 6); exh.position.set(-1.3, 1.6, 0.6); upper.add(exh);
+  const boom = new THREE.Group(); boom.position.set(1.0, 0.6, 0.55); upper.add(boom);
+  const b1 = box(3.4, 0.42, 0.42, mYel); b1.position.set(1.4, 1.0, 0); b1.rotation.z = 0.65; boom.add(b1);
+  const cyl1 = box(1.9, 0.13, 0.13, mSteel); cyl1.position.set(0.9, 1.35, 0.3); cyl1.rotation.z = 0.8; boom.add(cyl1);
+  const stick = new THREE.Group(); stick.position.set(2.7, 2.05, 0); boom.add(stick);
+  const b2 = box(2.3, 0.32, 0.34, mYel); b2.position.set(0.7, -0.9, 0); b2.rotation.z = -0.9; stick.add(b2);
+  const bucket = box(0.95, 0.62, 0.95, mSteel); bucket.position.set(1.5, -1.85, 0); bucket.rotation.z = -0.35; stick.add(bucket);
+  for (let k = -1; k <= 1; k++) { const th = box(0.12, 0.22, 0.12, mSteel); th.position.set(1.85, -2.2, k * 0.32); th.rotation.z = -0.35; stick.add(th); }
 
   // trucks (front = +x)
   const mkTruck = (col) => {
     const g = new THREE.Group(); const mb = M(col, { roughness: 0.5 });
-    const cab = box(1.8, 1.7, 2.3, mb); cab.position.set(2.4, 1.5, 0); g.add(cab);
+    const cab = box(1.8, 1.7, 2.3, M(0xe9e6df, { roughness: 0.5 })); cab.position.set(2.4, 1.5, 0); g.add(cab);
     const win = box(0.05, 0.7, 1.9, new THREE.MeshBasicMaterial({ color: 0x9fc4e8 }), false); win.position.set(3.32, 1.9, 0); g.add(win);
     const bed = box(4.2, 1.3, 2.5, mb); bed.position.set(-0.6, 1.6, 0); g.add(bed);
     const ch = box(6.8, 0.4, 1.8, mDark); ch.position.set(0.4, 0.75, 0); g.add(ch);
@@ -242,12 +257,23 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
 
   // ---------- workers ----------
   const hiviz = [0xff6a1a, 0xe8e24a, 0xff8a2a, 0xd7e84a];
+  const wVest = hiviz.map((c) => M(c, { roughness: 0.6, emissive: c, emissiveIntensity: 0.12 }));
+  const wPants = M(0x1f2430), wSleeve = M(0x2a3040), wSkin = M(0xc9966c), wBoot = M(0x15161a), wRefl = new THREE.MeshBasicMaterial({ color: 0xdfe6df });
+  const wHat = [M(0xf4f1e6), M(0xf6c400), M(0xf4f1e6), M(ACC)];
   const mkWorker = (i) => {
     const g = new THREE.Group();
-    const body = cyl(0.2, 0.22, 0.75, M(hiviz[i % hiviz.length], { roughness: 0.6 }), 6); body.position.y = 1.15; g.add(body);
-    const legs = cyl(0.19, 0.17, 0.75, M(0x23262c), 6); legs.position.y = 0.4; g.add(legs);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), M(0xd9a47a)); head.position.y = 1.7; g.add(head);
-    const hat = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), M(i % 3 ? 0xf1ede2 : ACC)); hat.position.y = 1.76; g.add(hat);
+    const mk = (w, h, d, mat, x, y, z, p = g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = !lowPower; p.add(m); return m; };
+    const torso = mk(0.44, 0.62, 0.26, wVest[i % 4], 0, 1.22, 0);
+    mk(0.46, 0.06, 0.28, wRefl, 0, 1.12, 0); mk(0.46, 0.06, 0.28, wRefl, 0, 1.32, 0);
+    mk(0.3, 0.1, 0.2, wPants, 0, 0.88, 0);
+    const mkLimb = (x, y, len, w, mat, tipMat) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); mk(w, len, w + 0.02, mat, 0, -len / 2, 0, p); if (tipMat) mk(w + 0.02, 0.14, w + 0.1, tipMat, 0, -len + 0.05, 0.03, p); return p; };
+    const legL = mkLimb(-0.11, 0.88, 0.88, 0.17, wPants, wBoot), legR = mkLimb(0.11, 0.88, 0.88, 0.17, wPants, wBoot);
+    const armL = mkLimb(-0.29, 1.5, 0.58, 0.11, wSleeve, wSkin), armR = mkLimb(0.29, 1.5, 0.58, 0.11, wSleeve, wSkin);
+    mk(0.12, 0.1, 0.12, wSkin, 0, 1.58, 0);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), wSkin); head.position.y = 1.72; head.castShadow = !lowPower; g.add(head);
+    const hat = new THREE.Mesh(new THREE.SphereGeometry(0.175, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), wHat[i % 4]); hat.position.y = 1.76; g.add(hat);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.025, 12), wHat[i % 4]); brim.position.set(0, 1.77, 0.03); g.add(brim);
+    g.userData = { legL, legR, armL, armR };
     scene.add(g); return g;
   };
   const pickWp = () => { let x, z; do { x = rr(-SX + 4, SX - 4); z = rr(-SZ + 4, SZ - 4); } while (Math.abs(x) < 9 && Math.abs(z) < 7); return new THREE.Vector3(x, 0.05, z); };
@@ -412,11 +438,12 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
     mounds.forEach(({ m, h }) => { m.scale.y = h * mShrink; });
     workers.forEach((w) => {
       w.g.visible = site > 0.05 && p < 0.88;
-      if (w.wait > 0) { w.wait -= dt; return; }
+      if (w.wait > 0) { w.wait -= dt; const u = w.g.userData; u.legL.rotation.x = u.legR.rotation.x = 0; u.armL.rotation.x = -0.9 + Math.sin(t * 5 + w.ph) * 0.35; u.armR.rotation.x = -0.9 - Math.sin(t * 5 + w.ph) * 0.35; return; }
       tmpV.copy(w.to).sub(w.g.position); tmpV.y = 0; const len = tmpV.length();
       if (len < 0.4) { w.to = pickWp(); w.wait = rr(0.5, 3.5); return; }
       tmpV.normalize(); w.g.position.addScaledVector(tmpV, w.speed * dt); w.g.rotation.y = Math.atan2(tmpV.x, tmpV.z);
-      w.g.position.y = 0.05 + Math.abs(Math.sin(t * 6 + w.ph)) * 0.06;
+      const sw = Math.sin(t * 7 + w.ph), u = w.g.userData; w.g.position.y = 0.05 + Math.abs(sw) * 0.04;
+      u.legL.rotation.x = sw * 0.6; u.legR.rotation.x = -sw * 0.6; u.armL.rotation.x = -sw * 0.5; u.armR.rotation.x = sw * 0.5;
     });
     roofWorkers.forEach((w) => {
       const show = level > 1.5 && p < 0.84; w.g.visible = show;
