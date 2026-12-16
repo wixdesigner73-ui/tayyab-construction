@@ -456,11 +456,11 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
 
     // ----- camera orbit
     const ang = THREE.MathUtils.degToRad(215 + p * 349);
-    const [R, Hh, Ty] = camAt(p); const rad = aspect < 0.8 ? R * 1.35 : R;
+    const [R, Hh, Ty] = camAt(p); const rad = aspect < 0.8 ? R * 1.05 : R;
     camP.set(Math.sin(ang) * rad, Hh, Math.cos(ang) * rad); camera.position.copy(camP);
     camT.set(0, Ty, 0); camera.lookAt(camT);
     streetTrees.forEach((g) => { g.visible = g.position.distanceTo(camP) > 34; });
-    const fov = aspect < 0.8 ? 52 : 42; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const fov = aspect < 0.8 ? 60 : 42; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
     const stage = p < 0.22 ? 0 : p < 0.5 ? 1 : p < 0.8 ? 2 : 3;
     const lv = Math.round(clamp(level, 0, LEVELS));

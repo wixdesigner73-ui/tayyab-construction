@@ -439,3 +439,8 @@ html,body{overflow-x:clip}
 .mnav { overflow-y: auto; }
 .mnav-sub { display: flex; flex-direction: column; padding: 4px 0 10px 14px; border-bottom: 1px solid var(--line); }
 .mnav .mnav-sub a.x { font-size: 17px; padding: 9px 0; color: var(--mute); border: 0; }
+
+/* mobile + about-principles fixes */
+.q-grid blockquote { max-width: none; animation: none; }
+.q-grid blockquote p { max-width: none; font-size: clamp(24px, 2.4vw, 36px); letter-spacing: -.03em; line-height: 1.12; font-weight: 500; }
+.q-grid blockquote footer { color: var(--mute); }
