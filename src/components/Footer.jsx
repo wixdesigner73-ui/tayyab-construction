@@ -34,6 +34,7 @@ export default function Footer() {
           </ul>
         </div>
       </div>
+      <div className="ftr-word" aria-hidden="true">TAYYAB</div>
       <div className="wrap ftr-bot">
         <span>© {SITE.year} Tayyab Construction Company. All rights reserved.</span>
         <span className="ftr-legal"><Link to="/privacy-policy/">Privacy Policy</Link><Link to="/terms-and-conditions/">Terms and Conditions</Link><Link to="/license-and-certificates/">License and Certificates</Link></span>

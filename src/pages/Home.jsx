@@ -1,38 +1,45 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Seo, { orgLd } from '../components/Seo';
-import Hero from '../components/Hero';
+import Hero, { SceneCard } from '../components/Hero';
 import { Marquee, Stat, ScrollStatement, Accordion, CTA, Arrow, gsap, ScrollTrigger, reducedMotion } from '../components/ui';
 import { useReveals } from '../components/hooks';
 import { FOUR, TICKER, STATS, GALLERY, SECTORS, PROJECTS, STAGES4, FAQS, QUALITY_POINTS, PRINCIPLES, IMG } from '../data/site';
 import { PAGES } from '../data/meta.mjs';
 
 function PhotoWall() {
-  const sec = useRef(null), track = useRef(null);
-  useEffect(() => {
-    if (reducedMotion()) return;
-    const mm = gsap.matchMedia();
-    mm.add('(min-width: 900px)', () => {
-      const dist = () => track.current.scrollWidth - window.innerWidth + 80;
-      const tw = gsap.to(track.current, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: sec.current, start: 'top top', end: () => '+=' + dist(), pin: true, scrub: 0.6, invalidateOnRefresh: true } });
-      gsap.utils.toArray('.pw-card img').forEach((im) => gsap.fromTo(im, { xPercent: -8 }, { xPercent: 8, ease: 'none', scrollTrigger: { trigger: im.parentElement, containerAnimation: tw, start: 'left right', end: 'right left', scrub: true } }));
-    });
-    return () => mm.revert();
-  }, []);
   return (
-    <section className="pw" ref={sec} aria-labelledby="pw-h">
-      <div className="pw-head wrap">
-        <p className="eyebrow"><span className="dot" />On site now</p>
-        <h2 id="pw-h">On Site, Every Day</h2>
-        <p className="lead">Early starts, clear plans and disciplined crews, on projects you can point at for years.</p>
+    <section className="onsite" aria-labelledby="pw-h">
+      <div className="wrap onsite-grid">
+        <div className="onsite-copy">
+          <p className="eyebrow accent"><span className="dot" />On site now</p>
+          <h2 id="pw-h" data-reveal>On Site, Every Day</h2>
+          <p className="lead" data-reveal>Early starts, clear plans and disciplined crews, on projects you can point at for years.</p>
+        </div>
+        <div className="mosaic">
+          {GALLERY.slice(0, 7).map((g, i) => (
+            <figure key={g.src} className={`mo m${i}`} data-reveal>
+              <img src={g.src} alt={g.alt} loading="lazy" />
+              <figcaption>{g.cap}</figcaption>
+            </figure>
+          ))}
+        </div>
       </div>
-      <div className="pw-track" ref={track}>
-        {GALLERY.map((g, i) => (
-          <figure className={`pw-card c${i % 3}`} key={g.src}>
-            <div className="pw-img"><img src={g.src} alt={g.alt} /></div>
-            <figcaption><span>{String(i + 1).padStart(2, '0')}</span>{g.cap}</figcaption>
-          </figure>
-        ))}
+    </section>
+  );
+}
+
+function Quotes() {
+  const [i, setI] = useState(0);
+  useEffect(() => { const id = setInterval(() => setI((v) => (v + 1) % PRINCIPLES.length), 6500); return () => clearInterval(id); }, []);
+  const p = PRINCIPLES[i];
+  return (
+    <section className="quotes" aria-labelledby="q-h" aria-live="polite">
+      <img className="quotes-bg" src={IMG('team.webp')} alt="" loading="lazy" />
+      <div className="wrap quotes-in">
+        <h2 id="q-h" className="sr">Principles we build by</h2>
+        <blockquote key={i}><p>{p.t} {p.d}</p><footer><b>Tayyab Construction Company</b>, how we work</footer></blockquote>
+        <div className="dots" role="tablist" aria-label="Principles">{PRINCIPLES.map((x, k) => <button key={x.t} role="tab" aria-selected={k === i} aria-label={x.t} className={k === i ? 'on' : ''} onClick={() => setI(k)} />)}</div>
       </div>
     </section>
   );
@@ -55,7 +62,7 @@ function Rail() {
       <div className="wrap work-head">
         <div>
           <p className="eyebrow"><span className="dot" />Selected work</p>
-          <h2 id="work-h" data-reveal className="rv">Selected Projects</h2>
+          <h2 id="work-h" data-reveal>Selected Projects</h2>
         </div>
         <div className="work-ctl"><span>Scroll to explore</span><button aria-label="Previous project" onClick={() => scrollBy(-1)}>←</button><button aria-label="Next project" onClick={() => scrollBy(1)}>→</button></div>
       </div>
@@ -63,8 +70,7 @@ function Rail() {
         {PROJECTS.map((p, i) => (
           <Link to="/projects/" className="proj" key={p.title} draggable="false">
             <div className="proj-img"><img src={p.img} alt={`${p.title} by Tayyab Construction Company`} loading="lazy" draggable="false" /></div>
-            <div className="proj-meta"><span>{p.cat}</span><span>{String(i + 1).padStart(2, '0')}</span></div>
-            <h3>{p.title}</h3>
+            <div className="proj-meta"><span>{p.cat}</span><h3>{p.title}</h3></div>
           </Link>
         ))}
         <span className="rail-end" />
@@ -82,12 +88,15 @@ export default function Home() {
       <Hero />
 
       <section className="intro">
-        <div className="wrap">
-          <p className="eyebrow"><span className="dot" />Tayyab Construction Company</p>
-          <ScrollStatement text="We Plan Every Detail Before We Build the First Foundation." />
-          <p className="intro-p" data-reveal>Tayyab Construction Company provides professional construction and consultancy services with over 20 years of experience, covering planning, execution, quality control, and project coordination across Pakistan.</p>
+        <div className="wrap intro-grid">
+          <div className="intro-copy">
+            <p className="eyebrow accent">Tayyab Construction Company</p>
+            <h2 data-reveal>We Plan Every Detail Before We Build the First Foundation.</h2>
+            <p className="intro-p" data-reveal>Tayyab Construction Company provides professional construction and consultancy services with over 20 years of experience, covering planning, execution, quality control, and project coordination across Pakistan.</p>
+          </div>
+          <SceneCard />
         </div>
-        <Marquee items={TICKER} />
+        <Marquee items={TICKER} big />
       </section>
 
       <section className="stats" aria-label="Company figures">
@@ -130,7 +139,7 @@ export default function Home() {
       </section>
 
       <section className="statement-sec">
-        <div className="wrap"><ScrollStatement as="p" className="big" text="Good buildings are not poured in a day. They are planned, measured, checked and checked again, by people who stay until the last detail is closed." /></div>
+        <div className="wrap"><ScrollStatement as="p" className="big" text="Good buildings are *not* poured in a day. They are planned, measured, checked and *checked* again, by people who stay until the last detail is *closed.*" /></div>
       </section>
 
       <Rail />
@@ -166,19 +175,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="quotes light" aria-labelledby="q-h">
-        <div className="wrap">
-          <div className="sec-head"><p className="eyebrow"><span className="dot" />How we work</p><h2 id="q-h" data-reveal className="rv">Principles We Build By</h2></div>
-          <div className="q-grid">
-            {PRINCIPLES.map((p, i) => (
-              <blockquote key={p.t} data-reveal style={{ '--d': `${i * 90}ms` }}>
-                <p>{p.t}</p>
-                <footer>{p.d}</footer>
-              </blockquote>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Quotes />
 
       <section className="faq" aria-labelledby="faq-h">
         <div className="wrap faq-grid">

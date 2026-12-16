@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCountUp, useInView, gsap, ScrollTrigger, reducedMotion } from './hooks';
 
-export function Marquee({ items, className = '' }) {
+export function Marquee({ items, className = '', big = false }) {
   const row = [...items, ...items];
   return (
-    <div className={`marquee ${className}`} aria-hidden="true">
+    <div className={`marquee ${big ? 'big' : ''} ${className}`} aria-hidden="true">
       <div className="marquee-track">
         {[0, 1].map((k) => (
-          <ul key={k}>{row.map((t, i) => <li key={i}>{t}<i /></li>)}</ul>
+          <ul key={k}>{row.map((t, i) => <li key={i} className={i % 2 ? 'ol' : ''}>{t}<i /></li>)}</ul>
         ))}
       </div>
     </div>
@@ -40,7 +40,7 @@ export function ScrollStatement({ text, as: Tag = 'h2', className = '' }) {
   }, [text]);
   return (
     <Tag ref={ref} className={`statement ${className}`}>
-      {text.split(' ').map((w, i) => <span className="w" key={i}>{w} </span>)}
+      {text.split(' ').map((w, i) => { const hl = /^\*.*\*[.,]?$/.test(w); const t = w.replace(/\*/g, ''); return <span className={`w ${hl ? 'hl' : ''}`} key={i}>{t} </span>; })}
     </Tag>
   );
 }
@@ -95,9 +95,8 @@ export function CTA({ title = 'Have a Site or a Set of Drawings?', text = 'Tell 
       <div className="wrap">
         <h2 data-reveal className="rv">{title}</h2>
         <p data-reveal>{text}</p>
-        <Link className="btn btn-dark btn-lg" to="/contact-us/" data-reveal>{label} <Arrow /></Link>
+        <Link className="btn btn-dark btn-lg" to="/contact-us/" data-reveal>{label}</Link>
       </div>
-      <Marquee className="cta-marquee" items={['Planned', 'Measured', 'Checked', 'Built', 'Handed over']} />
     </section>
   );
 }
