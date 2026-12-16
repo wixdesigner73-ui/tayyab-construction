@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { NAV, IMG } from '../data/site';
+import { NAV, IMG, categories, childrenOf, CATEGORY_ORDER } from '../data/site';
+
+const CATS = [...categories].sort((a, b) => CATEGORY_ORDER.indexOf(a.path) - CATEGORY_ORDER.indexOf(b.path));
 
 export function Logo({ className = '' }) {
   return (
@@ -27,7 +29,22 @@ export default function Header() {
       <div className="hdr-in">
         <Logo />
         <nav className="nav" aria-label="Primary">
-          {NAV.map((n) => (
+          {NAV.map((n) => n.to === '/our-services/' ? (
+            <div key={n.to} className="nav-item has-mega">
+              <NavLink to={n.to} className={({ isActive }) => (isActive || pathname.startsWith('/our-services/') ? 'active' : '')} aria-haspopup="true">{n.label}<svg width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M1 1l3.5 3.5L8 1" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg></NavLink>
+              <div className="mega" role="menu" aria-label="Services">
+                <div className="mega-in">
+                  {CATS.map((c) => (
+                    <div key={c.path} className="mega-col">
+                      <Link to={c.path} className="mega-h" role="menuitem">{c.name}</Link>
+                      {childrenOf(c.path).map((k) => <Link key={k.path} to={k.path} role="menuitem">{k.name}</Link>)}
+                    </div>
+                  ))}
+                </div>
+                <Link to="/our-services/" className="mega-all" role="menuitem">View all services →</Link>
+              </div>
+            </div>
+          ) : (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>{n.label}</NavLink>
           ))}
         </nav>
@@ -36,7 +53,10 @@ export default function Header() {
       </div>
       <div className="mnav" aria-hidden={!open}>
         {[...NAV, { label: 'Get a Quote', to: '/contact-us/' }].map((n, i) => (
-          <Link key={n.to} to={n.to} style={{ '--i': i }} tabIndex={open ? 0 : -1}>{n.label}<span>→</span></Link>
+          <div key={n.to} className="mnav-item">
+            <Link to={n.to} style={{ '--i': i }} tabIndex={open ? 0 : -1}>{n.label}<span>→</span></Link>
+            {n.to === '/our-services/' && <div className="mnav-sub">{CATS.map((c) => <Link key={c.path} className="x" to={c.path} tabIndex={open ? 0 : -1}>{c.name}</Link>)}</div>}
+          </div>
         ))}
         <div className="mnav-foot"><a href="tel:+923218889004">+92 321 8889004</a><a href="mailto:info@tayyabconstruction.com">info@tayyabconstruction.com</a></div>
       </div>
