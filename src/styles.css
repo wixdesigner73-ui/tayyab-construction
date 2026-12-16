@@ -422,3 +422,4 @@ blockquote footer { color: var(--lmute); }
 .ftr-word { font-size: clamp(90px, 24.5vw, 400px); line-height: .82; font-weight: 800; letter-spacing: -.055em; color: var(--accent); text-align: center; padding: clamp(40px, 6vw, 90px) 0 0; margin: 0; overflow: hidden; white-space: nowrap; user-select: none; }
 .ftr-bot { margin-top: 24px; }
 html,body{overflow-x:clip}
+.hero-pin::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.6) 100%); }

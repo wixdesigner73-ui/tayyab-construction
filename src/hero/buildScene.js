@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ACCENT_INT } from '../theme';
 
 /**
@@ -34,9 +38,17 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x4a3d34, 80, 360);
+  scene.fog = new THREE.Fog(0x2c2420, 70, 340);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900);
 
+  let composer = null, bloom = null;
+  if (!lowPower) {
+    const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.6, 0.9);
+    composer.addPass(bloom); composer.addPass(new OutputPass());
+  }
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex;
@@ -75,10 +87,20 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   const mkGlow = (color, size, op = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op, fog: false })); s.scale.set(size, size, 1); return s; };
   const glow = (color, size, x, y, z, op = 1) => { const s = mkGlow(color, size, op); s.position.set(x, y, z); scene.add(s); return s; };
 
+  const grain = (rep, base = 190, spread = 55, blots = 60, size = 256) => {
+    const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
+    g.fillStyle = 'rgb(' + base + ',' + base + ',' + base + ')'; g.fillRect(0, 0, size, size);
+    for (let i = 0; i < blots; i++) { const v = base + (rnd() - 0.5) * spread * 1.6; g.fillStyle = 'rgba(' + (v | 0) + ',' + (v | 0) + ',' + (v | 0) + ',.35)'; g.beginPath(); g.arc(rnd() * size, rnd() * size, rr(6, 40), 0, 7); g.fill(); }
+    const im = g.getImageData(0, 0, size, size); for (let i = 0; i < im.data.length; i += 4) { const n = (rnd() - 0.5) * spread; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  };
+  const gSand = grain([14, 10], 195, 70, 90), gRoad = grain([20, 60], 175, 40, 40), gGrass = grain([40, 30], 185, 60, 70), gConc = grain([1, 1], 200, 34, 25);
+  const poolTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,200,130,.28)'); gr.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+
   const ACC = ACCENT_INT;
   const mAcc = M(ACC, { roughness: 0.55 });
   const mWhite = M(0xb9b4a8);
-  const mConc = M(0xb7b4ac, { roughness: 0.95 });
+  const mConc = M(0xb7b4ac, { roughness: 0.95, map: gConc, bumpMap: gConc, bumpScale: 1 });
   const mConcDk = M(0x8d8b86);
   const mSteel = M(0x2b2e34, { metalness: 0.7, roughness: 0.4 });
   const mDark = M(0x16181d, { roughness: 0.6 });
@@ -88,12 +110,12 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   const Y = new THREE.Vector3(0, 1, 0);
 
   // ---------- ground ----------
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x2a3322, roughness: 1 }));
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x2a3322, roughness: 1, map: gGrass, bumpMap: gGrass, bumpScale: 1.5 }));
   far.rotation.x = -Math.PI / 2; far.position.y = -0.05; far.receiveShadow = !lowPower; scene.add(far);
   const SX = 30, SZ = 22; // site half extents
-  const verge = new THREE.Mesh(new THREE.PlaneGeometry(SX * 2 + 7, SZ * 2 + 7), new THREE.MeshStandardMaterial({ color: 0x30502a, roughness: 1 }));
+  const verge = new THREE.Mesh(new THREE.PlaneGeometry(SX * 2 + 7, SZ * 2 + 7), new THREE.MeshStandardMaterial({ color: 0x30502a, roughness: 1, map: gGrass, bumpMap: gGrass, bumpScale: 1.5 }));
   verge.rotation.x = -Math.PI / 2; verge.position.y = 0.01; verge.receiveShadow = !lowPower; scene.add(verge);
-  const sandMat = new THREE.MeshStandardMaterial({ color: 0x8e7452, roughness: 1 });
+  const sandMat = new THREE.MeshStandardMaterial({ color: 0x8e7452, roughness: 1, map: gSand, bumpMap: gSand, bumpScale: 3 });
   const sandA = new THREE.Color(0x8e7452), sandB = new THREE.Color(0x3d3326), tmpC = new THREE.Color();
   const sand = new THREE.Mesh(new THREE.PlaneGeometry(SX * 2, SZ * 2), sandMat);
   sand.rotation.x = -Math.PI / 2; sand.position.y = 0.03; sand.receiveShadow = !lowPower; scene.add(sand);
@@ -102,7 +124,7 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   lawn.rotation.x = -Math.PI / 2; lawn.position.y = 0.05; lawn.receiveShadow = !lowPower; scene.add(lawn);
 
   // roads: ring + four long roads to the horizon
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.9 });
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x2b2d33, roughness: 0.75, map: gRoad, bumpMap: gRoad, bumpScale: 1.2 });
   const RW = 8, RO = SX + 3.5 + RW / 2, RZ = SZ + 3.5 + RW / 2;
   const roadStrip = (w, d, x, z) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), roadMat); r.rotation.x = -Math.PI / 2; r.position.set(x, 0.02, z); r.receiveShadow = !lowPower; scene.add(r); };
   roadStrip(RW, RZ * 2 + RW, -RO, 0); roadStrip(RW, RZ * 2 + RW, RO, 0); roadStrip(RO * 2 + RW, RW, 0, -RZ); roadStrip(RO * 2 + RW, RW, 0, RZ);
@@ -118,7 +140,7 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   const hs = [];
   for (let x = -SX + panelW / 2; x < SX; x += panelW) hs.push([x, SZ, 0], [x, -SZ, 0]);
   for (let z = -SZ + panelW / 2; z < SZ; z += panelW) hs.push([SX, z, 1], [-SX, z, 1]);
-  const hoard = new THREE.InstancedMesh(new THREE.BoxGeometry(panelW - 0.06, panelH, 0.18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShaded: true }), hs.length);
+  const hoard = new THREE.InstancedMesh(new THREE.BoxGeometry(panelW - 0.06, panelH, 0.18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShaded: true, map: gConc, bumpMap: gConc, bumpScale: 1 }), hs.length);
   hoard.castShadow = !lowPower; hoard.receiveShadow = !lowPower;
   const cWhite = new THREE.Color(0xbfb9ab), cAcc = new THREE.Color(ACC);
   hs.forEach(([a, b, rot], i) => { dq.setFromAxisAngle(Y, rot ? Math.PI / 2 : 0); dp.set(a, panelH / 2, b); dm.compose(dp, dq, ds); hoard.setMatrixAt(i, dm); hoard.setColorAt(i, (i % 7 === 3 || i % 11 === 5) ? cAcc : cWhite); });
@@ -135,14 +157,17 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   const headMat = new THREE.MeshBasicMaterial({ color: 0xfff1d0 });
   lampSpots.forEach(([x, z]) => {
     const head = box(1.3, 0.14, 0.5, headMat, false); head.position.set(x, 8.5, z); scene.add(head);
-    lampGlows.push(glow(0xffd9a0, 5.5, x, 8.4, z, 0.9));
+    lampGlows.push(glow(0xffd9a0, 3.2, x, 8.4, z, 0.7));
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ map: poolTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.07, z); scene.add(pool);
   });
   const farPts = [];
   [[-RO - 4, 'z'], [RO + 4, 'z'], [-RZ - 4, 'x'], [RZ + 4, 'x']].forEach(([c, ax]) => { for (let t = 70; t < 420; t += 16) [t, -t].forEach((tt) => farPts.push(...(ax === 'z' ? [c, 7, tt] : [tt, 7, c]))); });
   const fpGeo = new THREE.BufferGeometry(); fpGeo.setAttribute('position', new THREE.Float32BufferAttribute(farPts, 3));
-  scene.add(new THREE.Points(fpGeo, new THREE.PointsMaterial({ map: glowTex, color: 0xffd9a0, size: 7, sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })));
+  scene.add(new THREE.Points(fpGeo, new THREE.PointsMaterial({ map: glowTex, color: 0xffd9a0, size: 4.5, sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })));
 
   // ---------- trees ----------
+  const streetTrees = [];
   const palmMat = M(0x234428, { roughness: 1 });
   const trunkMat = M(0x4b3a2a, { roughness: 1 });
   const nFar = lowPower ? 60 : 140;
@@ -159,7 +184,7 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   }
   scene.add(tc, tt2);
   [[-RO + 5, -34], [-RO + 5, 38], [RO - 5, -40], [RO - 5, 30], [-60, RZ + 6], [48, RZ + 6], [-52, -RZ - 6], [58, -RZ - 6], [RO + 8, 6], [-RO - 8, -8]].forEach(([x, z]) => {
-    const g = new THREE.Group(); const tr = cyl(0.12, 0.2, 4.6, trunkMat, 6); tr.position.y = 2.3; g.add(tr);
+    const g = new THREE.Group(); streetTrees.push(g); const tr = cyl(0.12, 0.2, 4.6, trunkMat, 6); tr.position.y = 2.3; g.add(tr);
     const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 0), palmMat); cr.scale.y = 0.6; cr.position.y = 5.1; cr.castShadow = !lowPower; g.add(cr);
     g.position.set(x, 0, z); scene.add(g);
   });
@@ -332,7 +357,7 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   });
 
   // ---------- state ----------
-  const keys = [[0.0, 56, 7.5, 4], [0.12, 50, 10, 5], [0.3, 42, 16, 7], [0.55, 38, 21, 10], [0.78, 42, 18, 11], [0.9, 48, 10, 10], [1.0, 44, 6, 11]];
+  const keys = [[0.0, 70, 15, 13], [0.12, 50, 10, 5], [0.3, 42, 16, 7], [0.55, 38, 21, 10], [0.78, 42, 18, 11], [0.9, 48, 10, 10], [1.0, 44, 6, 11]];
   const camAt = (p) => { for (let i = 0; i < keys.length - 1; i++) { const a = keys[i], b = keys[i + 1]; if (p <= b[0]) { const t = ease(seg(p, a[0], b[0])); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]; } } return keys[keys.length - 1].slice(1); };
   let progress = 0, shown = -1, aspect = 1;
   let info = { level: 0, angle: 0, stage: 0, label: 'Level 00 / 10' };
@@ -399,13 +424,14 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
     });
     roadTruck.position.set(RO, 0.05, ((t * 5 + 40) % 400) - 200); roadTruck.rotation.y = -Math.PI / 2;
     roadCar.position.set(((t * 8 + 120) % 520) - 260, 0.05, RZ + 2); roadCar.rotation.y = 0;
-    lampGlows.forEach((g, i) => { g.material.opacity = 0.8 + 0.08 * Math.sin(t * 2 + i); });
+    lampGlows.forEach((g, i) => { g.material.opacity = 0.62 + 0.06 * Math.sin(t * 2 + i); });
 
     // ----- camera orbit
     const ang = THREE.MathUtils.degToRad(215 + p * 349);
     const [R, Hh, Ty] = camAt(p); const rad = aspect < 0.8 ? R * 1.35 : R;
     camP.set(Math.sin(ang) * rad, Hh, Math.cos(ang) * rad); camera.position.copy(camP);
     camT.set(0, Ty, 0); camera.lookAt(camT);
+    streetTrees.forEach((g) => { g.visible = g.position.distanceTo(camP) > 34; });
     const fov = aspect < 0.8 ? 52 : 42; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
     const stage = p < 0.22 ? 0 : p < 0.5 ? 1 : p < 0.8 ? 2 : 3;
@@ -423,13 +449,13 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
     else if (shown < 0) shown = progress;
     else { shown += (progress - shown) * (1 - Math.exp(-dt * 7)); if (Math.abs(progress - shown) < 0.00005) shown = progress; }
     updateScene(shown, clock, dt);
-    renderer.render(scene, camera);
+    if (composer) composer.render(); else renderer.render(scene, camera);
     onChange && onChange(info, shown);
   };
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false); aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); if (composer) composer.setSize(w, h); aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix();
   }
   resize(); frame();
   return {
