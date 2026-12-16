@@ -279,7 +279,7 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
   const pickWp = () => { let x, z; do { x = rr(-SX + 4, SX - 4); z = rr(-SZ + 4, SZ - 4); } while (Math.abs(x) < 9 && Math.abs(z) < 7); return new THREE.Vector3(x, 0.05, z); };
   const workers = [];
   for (let i = 0; i < (lowPower ? 9 : 18); i++) { const g = mkWorker(i); g.position.copy(pickWp()); workers.push({ g, to: pickWp(), speed: rr(0.9, 1.5), ph: rr(0, 6), wait: 0 }); }
-  const roofWorkers = [0, 1, 2, 3].map((i) => ({ g: mkWorker(i + 5), ph: i * 1.7, ax: rr(-4, 4), az: rr(-3, 3) }));
+  const roofWorkers = [0, 1, 2, 3].map((i) => ({ g: mkWorker(i + 5), ph: i * 1.7, ax: rr(-3.5, 3.5), az: rr(-2.2, 2.2) }));
 
   // ---------- tower crane ----------
   const crane = new THREE.Group(); crane.position.set(14, 0, -8); scene.add(crane);
@@ -397,11 +397,12 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
 
     const level = seg(p, 0.12, 0.72) * LEVELS;
     core.scale.y = Math.max(0.001, clamp(level / LEVELS) * (LEVELS * FH)); core.visible = level > 0.3;
-    let topY = 0.5;
+    let topY = 0.5, standY = -1;
     floors.forEach((f, i) => {
       const tt = clamp(level - i), c = ease(clamp(tt * 2));
       f.cols.forEach((col, k) => { const v = clamp(c * 1.2 - (k % 4) * 0.04); col.scale.y = Math.max(0.001, v); col.visible = v > 0.01; });
       const s = easeOut(clamp(tt * 2 - 1)); f.slab.scale.y = Math.max(0.001, s); f.slab.visible = tt > 0.5;
+      if (f.slab.scale.y > 0.95) standY = 0.5 + i * FH + FH + 0.15;
       if (tt > 0) topY = 0.5 + i * FH + c * FH + (tt > 0.5 ? 0.3 : 0);
     });
     const fl = seg(p, 0.3, 0.78) * (LEVELS + 1.5);
@@ -446,8 +447,8 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
       u.legL.rotation.x = sw * 0.6; u.legR.rotation.x = -sw * 0.6; u.armL.rotation.x = -sw * 0.5; u.armR.rotation.x = sw * 0.5;
     });
     roofWorkers.forEach((w) => {
-      const show = level > 1.5 && p < 0.84; w.g.visible = show;
-      if (show) w.g.position.set(w.ax + Math.sin(t * 0.4 + w.ph) * 3, topY + 0.2, w.az + Math.cos(t * 0.3 + w.ph) * 2);
+      const show = standY > 0 && p < 0.84; w.g.visible = show;
+      if (show) { const px = Math.sin(t * 0.4 + w.ph), pz = Math.cos(t * 0.3 + w.ph), u = w.g.userData; w.g.position.set(w.ax * 0.9 + px * 1.8, standY, w.az * 0.9 + pz * 1.4); w.g.rotation.y = Math.cos(t * 0.4 + w.ph) > 0 ? 1.57 : -1.57; const sw = Math.sin(t * 6 + w.ph); u.legL.rotation.x = sw * 0.5; u.legR.rotation.x = -sw * 0.5; u.armL.rotation.x = -sw * 0.4; u.armR.rotation.x = sw * 0.4; }
     });
     roadTruck.position.set(RO, 0.05, ((t * 5 + 40) % 400) - 200); roadTruck.rotation.y = -Math.PI / 2;
     roadCar.position.set(((t * 8 + 120) % 520) - 260, 0.05, RZ + 2); roadCar.rotation.y = 0;
