@@ -467,15 +467,25 @@ export function createBuildScene(canvas, { lowPower = false, auto = false } = {}
     info = { level: lv, angle: Math.round(p * 349), stage, label: p > 0.93 ? 'Complete' : `Level ${String(lv).padStart(2, '0')} / ${LEVELS}` };
   }
 
+  const dprMax = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 1.75); let dpr = dprMax, fAcc = 0, fN = 0;
+  renderer.setPixelRatio(dpr);
   let onChange = null, raf = 0, running = true, tPrev = performance.now(), clock = 0;
   const frame = (now = performance.now()) => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - tPrev) / 1000); tPrev = now;
-    if (!running) return;
+    if (!running) { fAcc = 0; fN = 0; return; }
     clock += dt;
     if (auto) { const c = (clock / 40) % 1; shown = 0.05 + ease(c < 0.5 ? c * 2 : (1 - c) * 2) * 0.88; }
     else if (shown < 0) shown = progress;
-    else { shown += (progress - shown) * (1 - Math.exp(-dt * 7)); if (Math.abs(progress - shown) < 0.00005) shown = progress; }
+    else { shown += (progress - shown) * (1 - Math.exp(-dt * 4.2)); if (Math.abs(progress - shown) < 0.00005) shown = progress; }
+    // adaptive resolution: keep the frame rate smooth on any GPU
+    fAcc += dt; fN++;
+    if (fN >= 40) {
+      const avg = fAcc / fN; fAcc = 0; fN = 0;
+      let nr = dpr;
+      if (avg > 0.024) nr = Math.max(0.75, dpr - 0.25); else if (avg < 0.0145) nr = Math.min(dprMax, dpr + 0.25);
+      if (nr !== dpr) { dpr = nr; renderer.setPixelRatio(dpr); if (composer) composer.setPixelRatio(dpr); resize(); }
+    }
     updateScene(shown, clock, dt);
     if (composer) composer.render(); else renderer.render(scene, camera);
     onChange && onChange(info, shown);
